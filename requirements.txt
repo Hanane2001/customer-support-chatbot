@@ -11,16 +11,16 @@ seaborn
 # ==========================================
 datasets
 transformers
-tokenizers
-huggingface-hub
-accelerate
+# tokenizers
+# huggingface-hub
+# accelerate
 
 # ==========================================
 # Fine-Tuning - LoRA / QLoRA
 # ==========================================
-peft
-trl
-bitsandbytes
+# peft
+# trl
+# bitsandbytes
 
 # ==========================================
 # Deep Learning
@@ -30,24 +30,24 @@ torch
 # ==========================================
 # Evaluation
 # ==========================================
-evaluate
-sacrebleu
-rouge-score
-bert-score
+# evaluate
+# sacrebleu
+# rouge-score
+# bert-score
 
 # ==========================================
 # Development
 # ==========================================
 jupyter
-ipykernel
-tqdm
+# ipykernel
+# tqdm
 scikit-learn
 
 # ==========================================
 # Inference API
 # ==========================================
-vllm
-openai
+# vllm
+# openai
 
 # ==========================================
 # Streamlit application
@@ -58,5 +58,5 @@ requests
 # ==========================================
 # Utilities
 # ==========================================
-python-dotenv
-psutil
+# python-dotenv
+# psutil

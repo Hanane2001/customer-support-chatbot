@@ -1,6 +1,7 @@
 import pandas as pd
 import numpy as np
 from datasets import load_dataset
+from pathlib import Path
 
 def load_data():
     data = load_dataset("bitext/Bitext-customer-support-llm-chatbot-training-dataset")
@@ -67,3 +68,10 @@ def verifier_textes(df):
     print(df[df["instruction"].str.len() < 5])
     print("\nResponses tres courtes:")
     print(df[df["response"].str.len() < 5])
+
+def save_data(df, source, name):
+    source = Path(source)
+    source.mkdir(parents=True, exist_ok=True)
+    file_path = source / name
+    df.to_csv(file_path, index=False, encoding="utf-8-sig")
+    print(f"Les donnees sont sauvgardees avec succes: {file_path}")
