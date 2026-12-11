@@ -106,31 +106,31 @@ def create_training_config(use_bf16):
     )
     return config
 
-def create_trainer(model, tokenizer, train_dataset, validation_dataset, config):
+def create_trainer(model, tokenizer, train_dataset, validation_dataset, config, peft_config):
     trainer = SFTTrainer(
         model=model,
         args=config,
         train_dataset=train_dataset,
         eval_dataset=validation_dataset,
         processing_class=tokenizer,
-        peft_config=LORA_CONFIG
+        peft_config=peft_config
     )
     trainer.model.print_trainable_parameters()
     return trainer
 
-def train_model(trainer):
-    print("Starting LoRA Fine-Tuning...")
+def train_model(trainer, name):
+    print(f"Starting {name} Fine-Tuning...")
     result = trainer.train()
     print("Training completed.")
     return result
 
-def save_trained_model(trainer, tokenizer):
+def save_trained_model(trainer, tokenizer, OUTPUT_PATH, name):
     OUTPUT_PATH.mkdir(parents=True, exist_ok=True)
     trainer.save_model(str(OUTPUT_PATH))
     tokenizer.save_pretrained(str(OUTPUT_PATH))
-    print("LoRA adapters saved:", OUTPUT_PATH)
+    print(f"{name} adapters saved: {OUTPUT_PATH}")
 
-def save_training_metrics(trainer, result):
+def save_training_metrics(trainer, result, REPORT_PATH):
     REPORT_PATH.mkdir(parents=True, exist_ok=True)
     with open(REPORT_PATH / "train_metrics.json", "w") as file:
         json.dump(result.metrics, file, indent=4)
@@ -138,7 +138,7 @@ def save_training_metrics(trainer, result):
     history_df.to_csv(REPORT_PATH / "training_history.csv", index=False)
     return history_df
 
-def plot_loss(history_df):
+def plot_loss(history_df, REPORT_PATH, name):
     train_loss = history_df.dropna(subset=["loss"])
     eval_loss = history_df.dropna(subset=["eval_loss"])
     if train_loss.empty and eval_loss.empty:
@@ -151,7 +151,7 @@ def plot_loss(history_df):
         plt.plot(eval_loss["step"], eval_loss["eval_loss"], marker="o", label="Validation Loss")
     plt.xlabel("Training Steps")
     plt.ylabel("Loss")
-    plt.title("LoRA Fine-Tuning - Loss Curves")
+    plt.title(f"{name} Fine-Tuning - Loss Curves")
     plt.legend()
     plt.grid(True)
     REPORT_PATH.mkdir(parents=True, exist_ok=True)
@@ -164,11 +164,11 @@ def main():
     train_dataset, validation_dataset = load_training_data(tokenizer)
     model = get_training_model(use_bf16)
     config = create_training_config(use_bf16)
-    trainer = create_trainer(model, tokenizer, train_dataset, validation_dataset, config)
-    result = train_model(trainer)
-    save_trained_model(trainer, tokenizer)
-    history_df = save_training_metrics(trainer, result)
-    plot_loss(history_df)
+    trainer = create_trainer(model, tokenizer, train_dataset, validation_dataset, config, LORA_CONFIG)
+    result = train_model(trainer, "LoRA")
+    save_trained_model(trainer, tokenizer, OUTPUT_PATH, "LoRA")
+    history_df = save_training_metrics(trainer, result, REPORT_PATH)
+    plot_loss(history_df, REPORT_PATH, "LoRA")
     print("LoRA pipeline completed successfully!")
 
 if __name__ == "__main__":
