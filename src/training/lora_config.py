@@ -9,7 +9,7 @@ LORA_CONFIG = LoraConfig(
     target_modules=["q_proj", "v_proj"]
 )
 
-NUM_TRAIN_EPOCHS = 10
+NUM_TRAIN_EPOCHS = 3
 LEARNING_RATE = 2e-4
 
 PER_DEVICE_TRAIN_BATCH_SIZE = 1

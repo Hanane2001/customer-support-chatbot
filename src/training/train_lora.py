@@ -1,4 +1,5 @@
 import json
+import math
 import pandas as pd
 import torch
 import matplotlib.pyplot as plt
@@ -68,7 +69,10 @@ def get_training_model(use_bf16):
     model = load_model(torch_dtype=model_dtype, training=True)
     return model
 
-def create_training_config(use_bf16):
+def create_training_config(use_bf16, train_size):
+    warmup_steps = int(math.ceil(train_size / (PER_DEVICE_TRAIN_BATCH_SIZE * GRADIENT_ACCUMULATION_STEPS)) * NUM_TRAIN_EPOCHS * WARMUP_RATIO)
+    print("Warmup steps:", warmup_steps)
+
     config = SFTConfig(
         output_dir=str(OUTPUT_PATH),
         num_train_epochs=NUM_TRAIN_EPOCHS,
@@ -79,7 +83,7 @@ def create_training_config(use_bf16):
 
         learning_rate=LEARNING_RATE,
         weight_decay=WEIGHT_DECAY,
-        warmup_ratio=WARMUP_RATIO,
+        warmup_steps=warmup_steps,
 
         logging_strategy="steps",
         logging_steps=20,
@@ -163,7 +167,7 @@ def main():
     tokenizer = get_tokenizer()
     train_dataset, validation_dataset = load_training_data(tokenizer)
     model = get_training_model(use_bf16)
-    config = create_training_config(use_bf16)
+    config = create_training_config(use_bf16, len(train_dataset))
     trainer = create_trainer(model, tokenizer, train_dataset, validation_dataset, config, LORA_CONFIG)
     result = train_model(trainer, "LoRA")
     save_trained_model(trainer, tokenizer, OUTPUT_PATH, "LoRA")

@@ -1,13 +1,8 @@
-import json
-import pandas as pd
+import math
 import torch
-import matplotlib.pyplot as plt
 from pathlib import Path
-from datasets import Dataset
-from trl import SFTTrainer, SFTConfig
+from trl import SFTConfig
 from peft import prepare_model_for_kbit_training
-from src.data.tokenization import load_tokenization
-from src.data.preprocessing import preparer_chat_template
 from src.model.load_qlora_model import load_qlora_base_model
 from src.training.qlora_config import (
     QLORA_CONFIG,
@@ -41,7 +36,10 @@ def get_training_model():
     model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
     return model
 
-def create_training_config():
+def create_training_config(train_size):
+    warmup_steps = int(math.ceil(train_size / (PER_DEVICE_TRAIN_BATCH_SIZE * GRADIENT_ACCUMULATION_STEPS)) * NUM_TRAIN_EPOCHS * WARMUP_RATIO)
+    print("Warmup steps:", warmup_steps)
+
     config = SFTConfig(
         output_dir=str(OUTPUT_PATH),
         num_train_epochs=NUM_TRAIN_EPOCHS,
@@ -52,7 +50,7 @@ def create_training_config():
 
         learning_rate=LEARNING_RATE,
         weight_decay=WEIGHT_DECAY,
-        warmup_ratio=WARMUP_RATIO,
+        warmup_steps=warmup_steps,
 
         logging_strategy="steps",
         logging_steps=20,
@@ -84,7 +82,7 @@ def main():
     tokenizer = get_tokenizer()
     train_dataset, validation_dataset = load_training_data(tokenizer)
     model = get_training_model()
-    config = create_training_config()
+    config = create_training_config(len(train_dataset))
     trainer = create_trainer(model, tokenizer, train_dataset, validation_dataset, config, QLORA_CONFIG)
     result = train_model(trainer, "QLoRA")
     save_trained_model(trainer, tokenizer, OUTPUT_PATH, "QLoRA")
